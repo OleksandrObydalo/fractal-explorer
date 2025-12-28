@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Визуализация Фракталов | Мандельброт и Жюлиа</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="main-header">
+            <h1>Fractal<span class="highlight">Explorer</span></h1>
+            <nav>
+                <button id="tutorial-btn" class="nav-link">Туториал</button>
+                <button id="gallery-btn" class="nav-link">Галерея</button>
+                <button id="about-btn" class="nav-link">О Фракталах</button>
+            </nav>
+        </header>
+
+        <main>
+            <div class="canvas-wrapper">
+                <canvas id="fractalCanvas"></canvas>
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div class="spinner"></div>
+                    <p>Рендеринг...</p>
+                </div>
+            </div>
+
+            <aside class="controls-panel glass-panel">
+                <div class="controls-section">
+                    <h2>Настройки</h2>
+
+                    <div class="control-group">
+                        <label for="fractalType">Тип Фрактала</label>
+                        <select id="fractalType">
+                            <option value="mandelbrot">Мандельброт</option>
+                            <option value="julia">Жюлиа</option>
+                            <option value="burningship">Burning Ship</option>
+                            <option value="tricorn">Tricorn</option>
+                            <option value="newton">Newton</option>
+                            <option value="sierpinski">Sierpinski</option>
+                            <option value="phoenix">Phoenix</option>
+                            <option value="lyapunov">Lyapunov</option>
+                            <option value="barnsleyfern">Barnsley Fern</option>
+                            <option value="custom">Пользовательская формула</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label for="colorScheme">Цветовая схема</label>
+                        <select id="colorScheme">
+                            <option value="classic">Классическая</option>
+                            <option value="fire">Огонь</option>
+                            <option value="ocean">Океан</option>
+                            <option value="psych">Психоделика</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Итерации: <span id="iterValue">100</span></label>
+                        <input type="range" id="iterations" min="50" max="1000" step="10" value="100">
+                    </div>
+
+                    <div class="control-group" id="juliaControls" style="display: none;">
+                        <label>Жюлиа Real (Re): <span id="cReValue">-0.7</span></label>
+                        <input type="range" id="cRe" min="-2" max="2" step="0.001" value="-0.7">
+
+                        <label>Жюлиа Imaginary (Im): <span id="cImValue">0.27015</span></label>
+                        <input type="range" id="cIm" min="-2" max="2" step="0.001" value="0.27015">
+
+                        <div class="info-box">
+                            <small>Двигайте мышкой с зажатым SHIFT для изменения параметров</small>
+                        </div>
+                    </div>
+
+                    <div class="control-group" id="phoenixControls" style="display: none;">
+                        <label>Phoenix P (Real): <span id="pReValue">-0.5</span></label>
+                        <input type="range" id="pRe" min="-2" max="2" step="0.01" value="-0.5">
+
+                        <label>Phoenix P (Imag): <span id="pImValue">0</span></label>
+                        <input type="range" id="pIm" min="-2" max="2" step="0.01" value="0">
+
+                        <div class="info-box">
+                            <small>Phoenix: z_{n+1} = z_n² + c + p·z_{n-1}</small>
+                        </div>
+                    </div>
+
+                    <div class="control-group" id="lyapunovControls" style="display: none;">
+                        <label>Последовательность: <span id="seqValue">AABAB</span></label>
+                        <input type="text" id="lyapSeq" value="AABAB" maxlength="10" placeholder="A и B">
+
+                        <div class="info-box">
+                            <small>Используйте A и B для создания последовательности (например: AABAB,
+                                BBBBBBAAAAAA)</small>
+                        </div>
+                    </div>
+
+                    <div class="control-group" id="customControls" style="display: none;">
+                        <label>Готовые примеры:</label>
+                        <select id="formulaPreset">
+                            <option value="">Выберите пример...</option>
+                            <option value="zRe*zRe - zIm*zIm + cRe; 2*zRe*zIm + cIm">z² + c (Мандельброт)</option>
+                            <option value="zRe*zRe*zRe - 3*zRe*zIm*zIm + cRe; 3*zRe*zRe*zIm - zIm*zIm*zIm + cIm">z³ + c</option>
+                            <option value="zRe*zRe*zRe*zRe - 6*zRe*zRe*zIm*zIm + zIm*zIm*zIm*zIm + cRe; 4*zRe*zRe*zRe*zIm - 4*zRe*zIm*zIm*zIm + cIm">z⁴ + c</option>
+                            <option value="sin(zRe)*cos(zIm) + cRe; cos(zRe)*sin(zIm) + cIm">sin(z) + c</option>
+                            <option value="exp(zRe)*cos(zIm) + cRe; exp(zRe)*sin(zIm) + cIm">exp(z) + c</option>
+                            <option value="abs(zRe*zRe - zIm*zIm) + cRe; abs(2*zRe*zIm) + cIm">|z²| + c (Burning Ship вариант)</option>
+                        </select>
+
+                        <label>Формула (z_{n+1}):</label>
+                        <textarea id="customFormula" rows="4"
+                            placeholder="Пример: zRe*zRe - zIm*zIm + cRe; 2*zRe*zIm + cIm">zRe*zRe - zIm*zIm + cRe; 2*zRe*zIm + cIm</textarea>
+
+                        <div class="info-box">
+                            <small><strong>Формат:</strong> Re(z); Im(z) или только Re(z)<br>
+                                <strong>Переменные:</strong> zRe, zIm, cRe, cIm, n<br>
+                                <strong>Функции:</strong> sin, cos, tan, abs, sqrt, pow, exp, log, PI, E<br>
+                                <strong>Примечание:</strong> z₀ = 0, c = координаты пикселя</small>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <button id="resetBtn" class="primary-btn">Сбросить вид</button>
+                        <button id="downloadBtn" class="secondary-btn">Сохранить</button>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3>Статус</h3>
+                    <p>Zoom: <span id="zoomLevel">1.0</span>x</p>
+                    <p>Координаты: <span id="centerCoord">0.00 + 0.00i</span></p>
+                    <p>Время рендера: <span id="renderTime">0ms</span></p>
+                </div>
+
+                <div class="info-section formula-section">
+                    <h3>Формула</h3>
+                    <div id="formulaDisplay" class="formula-display">
+                        <div class="formula-text">z<sub>n+1</sub> = z<sub>n</sub>² + c</div>
+                        <div class="formula-values" id="formulaValues">
+                            <small>Наведите курсор на фрактал</small>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <div id="aboutModal" class="modal hidden">
+            <div class="modal-content glass-panel">
+                <span class="close-modal">&times;</span>
+                <h2>Комплексные числа и Фракталы</h2>
+                <div class="modal-body">
+                    <p>Фракталы строятся на основе итерации комплексных чисел z = x + iy:</p>
+
+                    <h3>Мандельброт и Жюлиа</h3>
+                    <div class="math-block">
+                        z<sub>n+1</sub> = z<sub>n</sub>² + c
+                    </div>
+                    <ul>
+                        <li><strong>Мандельброт:</strong> z₀ = 0, c — координаты точки.</li>
+                        <li><strong>Жюлиа:</strong> c — константа, z₀ — координаты точки.</li>
+                    </ul>
+
+                    <h3>Burning Ship</h3>
+                    <div class="math-block">
+                        z<sub>n+1</sub> = (|Re(z<sub>n</sub>)| + i·|Im(z<sub>n</sub>)|)² + c
+                    </div>
+                    <p>Использует абсолютные значения, создавая форму "корабля".</p>
+
+                    <h3>Tricorn (Mandelbar)</h3>
+                    <div class="math-block">
+                        z<sub>n+1</sub> = z̄<sub>n</sub>² + c
+                    </div>
+                    <p>Использует комплексное сопряжение.</p>
+
+                    <h3>Newton</h3>
+                    <div class="math-block">
+                        z<sub>n+1</sub> = z<sub>n</sub> − (z<sub>n</sub>³ − 1) / (3z<sub>n</sub>²)
+                    </div>
+                    <p>Метод Ньютона для поиска корней z³ − 1 = 0.</p>
+
+                    <h3>Sierpinski Triangle</h3>
+                    <p>Классический геометрический фрактал с самоподобной структурой.</p>
+
+                    <h3>Phoenix</h3>
+                    <div class="math-block">
+                        z<sub>n+1</sub> = z<sub>n</sub>² + c + p·z<sub>n-1</sub>
+                    </div>
+                    <p>Включает предыдущее значение z в формулу.</p>
+
+                    <h3>Lyapunov</h3>
+                    <p>Визуализация экспонент Ляпунова для логистической карты.</p>
+
+                    <h3>Barnsley Fern</h3>
+                    <p>Фрактал папоротника, построенный с помощью IFS (система итерируемых функций).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tutorial Overlay -->
+        <div id="tutorialOverlay" class="tutorial-overlay hidden">
+            <div class="tutorial-content">
+                <div class="tutorial-header">
+                    <h2 id="tutorialTitle">Добро пожаловать!</h2>
+                    <button class="tutorial-close" id="tutorialClose">×</button>
+                </div>
+                <div class="tutorial-body" id="tutorialBody">
+                    <p>Загрузка...</p>
+                </div>
+                <div class="tutorial-footer">
+                    <button class="tutorial-btn secondary-btn" id="tutorialSkip">Пропустить</button>
+                    <div class="tutorial-nav">
+                        <button class="tutorial-btn primary-btn" id="tutorialPrev">← Назад</button>
+                        <span class="tutorial-progress" id="tutorialProgress">1 / 7</span>
+                        <button class="tutorial-btn primary-btn" id="tutorialNext">Далее →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gallery Modal -->
+        <div id="galleryModal" class="modal hidden">
+            <div class="modal-content gallery-content glass-panel">
+                <span class="close-modal" id="closeGallery">×</span>
+                <h2>Галерея Примеров</h2>
+                <div class="gallery-grid" id="galleryGrid">
+                    <!-- Gallery items will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Point Info Tooltip -->
+        <div id="pointInfo" class="point-info hidden">
+            <div class="point-info-content">
+                <strong>Точка:</strong> <span id="pointCoord">0 + 0i</span><br>
+                <strong>Итерации:</strong> <span id="pointIter">0</span>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
